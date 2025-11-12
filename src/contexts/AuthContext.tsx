@@ -49,7 +49,8 @@ const PERMISSIONS = {
     'manage_own_products',
     'post_products',
     'place_orders',
-    'view_own_orders'
+    'view_own_orders',
+    'access_analytics'
   ]
 };
 

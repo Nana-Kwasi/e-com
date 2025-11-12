@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, Flame, X, Upload, Image as ImageIcon } from 'lucide-react';
+import { Plus, Edit, Trash2, Flame, X, Upload, Package, MoreVertical } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { Product } from '../types';
 import { ProductService } from '../services/productService';
@@ -10,8 +10,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../components/ui/dropdown-menu';
 import { storage } from '../firebase';
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 const Products: React.FC = () => {
   const { user } = useAuth();
@@ -51,6 +57,7 @@ const Products: React.FC = () => {
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [showReviewMessage, setShowReviewMessage] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -108,6 +115,8 @@ const Products: React.FC = () => {
         imageUrls = formData.images || [];
       }
 
+      const isNormalSeller = user.sellerRole === 'normal_seller';
+      
       const productData: any = {
         sellerId: user.id,
         title: formData.title,
@@ -118,7 +127,8 @@ const Products: React.FC = () => {
         discount: formData.discount ? parseFloat(formData.discount) : undefined,
         isHotDeal: formData.isHotDeal,
         images: imageUrls,
-        isActive: true,
+        isActive: isNormalSeller ? false : true, // Normal sellers need approval
+        approvalStatus: isNormalSeller ? 'pending' : 'approved', // Set approval status
       };
 
       // Add gender if category is Clothing, Shoes, or Sports
@@ -148,6 +158,10 @@ const Products: React.FC = () => {
         await ProductService.updateProduct(editingProduct.id, productData);
       } else {
         await ProductService.createProduct(productData);
+        // Show review message for normal sellers
+        if (isNormalSeller) {
+          setShowReviewMessage(true);
+        }
       }
       
       setIsDialogOpen(false);
@@ -365,6 +379,45 @@ const Products: React.FC = () => {
           Add Product
         </Button>
       </div>
+
+      {showReviewMessage && (
+        <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100/50 dark:from-blue-950/20 dark:to-blue-900/10">
+          <CardContent className="p-6">
+            <div className="flex items-start gap-4">
+              <div className="h-12 w-12 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                <Package className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-2">
+                  Product Under Review
+                </h3>
+                <p className="text-sm text-blue-800 dark:text-blue-200 mb-3">
+                  Your product has been submitted successfully and is now under review. Our team will review it within 24 hours, maximum 48 hours.
+                </p>
+                <p className="text-xs text-blue-700 dark:text-blue-300 mb-4">
+                  If you don't receive any feedback after 48 hours of posting your product, please go to the <strong>Support</strong> screen to report to System support.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowReviewMessage(false)}
+                  className="text-blue-900 dark:text-blue-100 border-blue-300 dark:border-blue-700"
+                >
+                  Got it
+                </Button>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowReviewMessage(false)}
+                className="h-8 w-8"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -1126,48 +1179,128 @@ const Products: React.FC = () => {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {products.map((product) => (
-            <Card key={product.id}>
-              <div className="aspect-square w-full overflow-hidden rounded-t-lg bg-muted">
-                <img
-                  src={product.images[0] || '/placeholder-image.jpg'}
-                  alt={product.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <CardTitle className="text-lg">{product.title}</CardTitle>
-                  {product.isHotDeal && (
-                    <Badge className="bg-red-500">
-                      <Flame className="h-3 w-3 mr-1" />
-                      Hot
-                    </Badge>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground mb-2 line-clamp-2">{product.description}</p>
-                <p className="text-lg font-bold mb-2">{formatPrice(product.price)}</p>
-                <p className="text-sm text-muted-foreground mb-4">Stock: {product.stock}</p>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" className="flex-1" onClick={() => handleEdit(product)}>
-                    <Edit className="h-4 w-4 mr-2" />
-                    Edit
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => handleDelete(product.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Products ({products.length})</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="border-b bg-muted">
+                    <th className="p-3 text-left font-semibold">Image</th>
+                    <th className="p-3 text-left font-semibold">Product Name</th>
+                    <th className="p-3 text-left font-semibold">Category</th>
+                    <th className="p-3 text-left font-semibold">Price</th>
+                    <th className="p-3 text-left font-semibold">Stock</th>
+                    <th className="p-3 text-left font-semibold">Status</th>
+                    <th className="p-3 text-left font-semibold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.map((product) => (
+                    <tr key={product.id} className="border-b hover:bg-muted/50">
+                      <td className="p-3">
+                        {product.images && product.images.length > 0 ? (
+                          <img
+                            src={product.images[0]}
+                            alt={product.title}
+                            className="w-16 h-16 object-cover rounded-md"
+                          />
+                        ) : (
+                          <div className="w-16 h-16 bg-muted rounded-md flex items-center justify-center">
+                            <Package className="h-6 w-6 text-muted-foreground" />
+                          </div>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        <div>
+                          <p className="font-semibold">{product.title}</p>
+                          <p className="text-sm text-muted-foreground line-clamp-1">{product.description}</p>
+                        </div>
+                      </td>
+                      <td className="p-3">
+                        <Badge variant="outline">{product.category}</Badge>
+                      </td>
+                      <td className="p-3">
+                        <div>
+                          <p className="font-semibold">{formatPrice(product.price)}</p>
+                          {product.discount && (
+                            <p className="text-xs text-muted-foreground line-through">
+                              {formatPrice(product.price / (1 - product.discount / 100))}
+                            </p>
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-3">{product.stock}</td>
+                      <td className="p-3">
+                        <div className="flex flex-col gap-1">
+                          {product.isHotDeal && (
+                            <Badge className="bg-red-500 text-xs">
+                              <Flame className="h-3 w-3 mr-1" />
+                              Hot Deal
+                            </Badge>
+                          )}
+                          {product.approvalStatus === 'pending' && (
+                            <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-300 text-xs">
+                              Pending
+                            </Badge>
+                          )}
+                          {product.approvalStatus === 'approved' && (
+                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-300 text-xs">
+                              Approved
+                            </Badge>
+                          )}
+                          {product.approvalStatus === 'rejected' && (
+                            <Badge variant="outline" className="bg-red-50 text-red-700 border-red-300 text-xs">
+                              Rejected
+                            </Badge>
+                          )}
+                          {product.approvalStatus === 'suspended' && (
+                            <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-300 text-xs">
+                              Suspended
+                            </Badge>
+                          )}
+                          {product.isActive ? (
+                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-300 text-xs">
+                              Active
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-300 text-xs">
+                              Inactive
+                            </Badge>
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-3">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleEdit(product)}>
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
+                              onClick={() => handleDelete(product.id)}
+                              className="text-red-600"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

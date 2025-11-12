@@ -50,6 +50,7 @@ export class OrderService {
           
           return {
             id: docSnapshot.id,
+            orderId: data.orderId || docSnapshot.id,
             ...data,
             paymentStatus: paymentStatus,
             createdAt: data.createdAt?.toDate() || new Date(),
@@ -71,6 +72,7 @@ export class OrderService {
           const data = doc.data();
           return {
             id: doc.id,
+            orderId: data.orderId || doc.id,
             ...data,
             createdAt: data.createdAt?.toDate() || new Date(),
             updatedAt: data.updatedAt?.toDate() || new Date(),
@@ -118,6 +120,7 @@ export class OrderService {
       
       return {
         id: docSnap.id,
+        orderId: data.orderId || docSnap.id,
         ...data,
         paymentStatus: paymentStatus,
         createdAt: data.createdAt?.toDate() || new Date(),
@@ -148,6 +151,7 @@ export class OrderService {
           const data = doc.data();
           return {
             id: doc.id,
+            orderId: data.orderId || doc.id,
             ...data,
             createdAt: data.createdAt?.toDate() || new Date(),
             updatedAt: data.updatedAt?.toDate() || new Date(),
@@ -166,18 +170,19 @@ export class OrderService {
           );
           // Set up fallback subscription
           onSnapshot(fallbackQ, (snapshot) => {
-            const orders = snapshot.docs.map(doc => {
-              const data = doc.data();
-              return {
-                id: doc.id,
-                ...data,
-                createdAt: data.createdAt?.toDate() || new Date(),
-                updatedAt: data.updatedAt?.toDate() || new Date(),
-                estimatedDelivery: data.estimatedDelivery?.toDate(),
-              } as Order;
-            });
-            // Sort manually by createdAt
-            orders.sort((a, b) => {
+        const orders = snapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            id: doc.id,
+            orderId: data.orderId || doc.id,
+            ...data,
+            createdAt: data.createdAt?.toDate() || new Date(),
+            updatedAt: data.updatedAt?.toDate() || new Date(),
+            estimatedDelivery: data.estimatedDelivery?.toDate(),
+          } as Order;
+        });
+        // Sort manually by createdAt
+        orders.sort((a, b) => {
               const aDate = a.createdAt instanceof Date ? a.createdAt : new Date(a.createdAt);
               const bDate = b.createdAt instanceof Date ? b.createdAt : new Date(b.createdAt);
               return bDate.getTime() - aDate.getTime();

@@ -82,6 +82,27 @@ export class UserService {
     return null;
   }
 
+  static async getBuyer(id: string): Promise<{ id: string; name: string; email: string } | null> {
+    try {
+      const docRef = doc(db, 'users', id);
+      const docSnap = await getDoc(docRef);
+      
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        return {
+          id: docSnap.id,
+          name: data.name || 'Unknown Buyer',
+          email: data.email || '',
+        };
+      }
+      
+      return null;
+    } catch (error) {
+      console.error('Error fetching buyer:', error);
+      return null;
+    }
+  }
+
   static async createSeller(
     userData: {
       email: string;

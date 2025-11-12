@@ -50,6 +50,10 @@ export interface Product {
   stock: number;
   isHotDeal: boolean;
   isActive: boolean;
+  approvalStatus: 'pending' | 'approved' | 'rejected' | 'suspended';
+  approvalNote?: string;
+  reviewedBy?: string;
+  reviewedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
   tags?: string[];
@@ -79,6 +83,7 @@ export interface Product {
 
 export interface Order {
   id: string;
+  orderId?: string; // Unique order ID for tracking
   buyerId: string;
   sellerId: string;
   products: OrderItem[];
@@ -142,13 +147,46 @@ export interface Payout {
 
 export interface Notification {
   id: string;
-  userId: string;
+  userId?: string;
   title: string;
   message: string;
-  type: 'order_update' | 'payment' | 'promotion' | 'system';
+  type: 'order_update' | 'payment' | 'promotion' | 'system' | 'seller_announcement' | 'product_approval';
   isRead: boolean;
+  targetAudience?: 'all' | 'buyers' | 'sellers' | string[];
+  createdBy?: string;
   createdAt: Date;
+  expiresAt?: Date;
   data?: Record<string, any>;
+}
+
+export interface SupportTicket {
+  id: string;
+  sellerId: string;
+  sellerName: string;
+  shopName: string;
+  productId?: string;
+  productName?: string;
+  subject: string;
+  message: string;
+  status: 'open' | 'in_progress' | 'resolved' | 'closed' | 'reopened';
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  category: 'product_approval' | 'technical' | 'payment' | 'other';
+  responses: SupportResponse[];
+  sellerMessageCount?: number; // Track how many times seller has responded after resolution
+  createdAt: Date;
+  updatedAt: Date;
+  resolvedAt?: Date;
+  resolvedBy?: string;
+}
+
+export interface SupportResponse {
+  id: string;
+  ticketId: string;
+  userId: string;
+  userName: string;
+  userRole: 'seller' | 'admin' | 'super_user';
+  message: string;
+  createdAt: Date;
 }
 
 export interface Category {

@@ -93,18 +93,68 @@ const Earnings: React.FC = () => {
           {orders.length === 0 ? (
             <p className="text-muted-foreground text-center py-8">No orders yet</p>
           ) : (
-            <div className="space-y-4">
-              {orders.filter(o => o.paymentStatus === 'completed').map((order) => (
-                <div key={order.id} className="flex justify-between items-center p-4 border rounded-lg">
-                  <div>
-                    <p className="font-semibold">Order #{order.id.slice(-8)}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {new Date(order.createdAt).toLocaleDateString()}
-                    </p>
-                  </div>
-                  <p className="text-lg font-bold">{formatPrice(order.totalAmount)}</p>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="border-b bg-muted">
+                    <th className="p-3 text-left font-semibold">Date</th>
+                    <th className="p-3 text-left font-semibold">Order ID</th>
+                    <th className="p-3 text-left font-semibold">Product Names</th>
+                    <th className="p-3 text-left font-semibold">Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders
+                    .filter(o => o.paymentStatus === 'completed')
+                    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                    .map((order) => (
+                      <tr key={order.id} className="border-b hover:bg-muted/50">
+                        <td className="p-3">
+                          {new Date(order.createdAt).toLocaleDateString('en-GB', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric'
+                          })}
+                        </td>
+                        <td className="p-3">
+                          <span className="font-mono text-sm">{order.orderId || order.id}</span>
+                        </td>
+                        <td className="p-3">
+                          <div className="max-w-md">
+                            <p className="text-sm">
+                              {(() => {
+                                // Group products by product ID and sum quantities
+                                const productMap = new Map<string, { title: string; quantity: number }>();
+                                order.products.forEach((item) => {
+                                  const productId = item.product?.id || item.product?.title || 'unknown';
+                                  const title = item.product?.title || 'Unknown Product';
+                                  if (productMap.has(productId)) {
+                                    const existing = productMap.get(productId)!;
+                                    existing.quantity += item.quantity;
+                                  } else {
+                                    productMap.set(productId, { title, quantity: item.quantity });
+                                  }
+                                });
+                                
+                                // Convert map to array and format
+                                return Array.from(productMap.values()).map((product, idx) => (
+                                  <span key={idx}>
+                                    {product.title}
+                                    {product.quantity > 1 && ` (x${product.quantity})`}
+                                    {idx < productMap.size - 1 && ', '}
+                                  </span>
+                                ));
+                              })()}
+                            </p>
+                          </div>
+                        </td>
+                        <td className="p-3">
+                          <span className="font-semibold">{formatPrice(order.totalAmount)}</span>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
             </div>
           )}
         </CardContent>

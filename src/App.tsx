@@ -15,6 +15,7 @@ import Settings from './pages/Settings';
 import Notifications from './pages/Notifications';
 import Feedback from './pages/Feedback';
 import Support from './pages/Support';
+import ProductApprovals from './pages/ProductApprovals';
 
 function App() {
   return (
@@ -114,6 +115,14 @@ function App() {
                       element={
                         <ProtectedRoute>
                           <Support />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/product-approvals"
+                      element={
+                        <ProtectedRoute requiredPermission="manage_users">
+                          <ProductApprovals />
                         </ProtectedRoute>
                       }
                     />

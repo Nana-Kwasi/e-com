@@ -12,6 +12,7 @@ import {
   MessageSquare,
   HelpCircle,
   LogOut,
+  CheckSquare,
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -31,6 +32,7 @@ const Sidebar: React.FC = () => {
     { text: 'Earnings', icon: DollarSign, path: '/earnings', permission: 'view_own_orders' },
     { text: 'Reports', icon: BarChart3, path: '/reports', permission: 'access_analytics' },
     { text: 'Users', icon: Users, path: '/users', permission: 'manage_users' },
+    { text: 'Product Approvals', icon: CheckSquare, path: '/product-approvals', permission: 'manage_users' },
     { text: 'Payouts', icon: Wallet, path: '/payouts', permission: 'manage_payouts' },
     { text: 'Settings', icon: Settings, path: '/settings', permission: 'system_settings' },
     { text: 'Notifications', icon: Bell, path: '/notifications', permission: null },

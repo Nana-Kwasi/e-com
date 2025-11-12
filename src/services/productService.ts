@@ -90,12 +90,99 @@ export class ProductService {
   }
 
   static async createProduct(product: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
+    const { Timestamp } = await import('firebase/firestore');
     const docRef = await addDoc(collection(db, 'products'), {
       ...product,
-      createdAt: new Date(),
-      updatedAt: new Date()
+      approvalStatus: product.approvalStatus || 'pending',
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now()
     });
     return docRef.id;
+  }
+
+  static async getPendingProducts(): Promise<Product[]> {
+    try {
+      const q = query(
+        collection(db, 'products'),
+        where('approvalStatus', '==', 'pending'),
+        orderBy('createdAt', 'desc')
+      );
+      const snapshot = await getDocs(q);
+      return snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : 
+                     data.createdAt instanceof Date ? data.createdAt :
+                     data.createdAt ? new Date(data.createdAt) : new Date(),
+          updatedAt: data.updatedAt?.toDate ? data.updatedAt.toDate() :
+                     data.updatedAt instanceof Date ? data.updatedAt :
+                     data.updatedAt ? new Date(data.updatedAt) : new Date(),
+          reviewedAt: data.reviewedAt?.toDate ? data.reviewedAt.toDate() :
+                      data.reviewedAt instanceof Date ? data.reviewedAt :
+                      data.reviewedAt ? new Date(data.reviewedAt) : undefined,
+        } as Product;
+      });
+    } catch (error: any) {
+      if (error.code === 'failed-precondition') {
+        console.warn('Firestore index required. Loading pending products without orderBy...');
+        const q = query(
+          collection(db, 'products'),
+          where('approvalStatus', '==', 'pending')
+        );
+        const snapshot = await getDocs(q);
+        const products = snapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            id: doc.id,
+            ...data,
+            createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : 
+                       data.createdAt instanceof Date ? data.createdAt :
+                       data.createdAt ? new Date(data.createdAt) : new Date(),
+            updatedAt: data.updatedAt?.toDate ? data.updatedAt.toDate() :
+                       data.updatedAt instanceof Date ? data.updatedAt :
+                       data.updatedAt ? new Date(data.updatedAt) : new Date(),
+            reviewedAt: data.reviewedAt?.toDate ? data.reviewedAt.toDate() :
+                        data.reviewedAt instanceof Date ? data.reviewedAt :
+                        data.reviewedAt ? new Date(data.reviewedAt) : undefined,
+          } as Product;
+        });
+        return products.sort((a, b) => {
+          const aDate = a.createdAt instanceof Date ? a.createdAt : new Date(a.createdAt);
+          const bDate = b.createdAt instanceof Date ? b.createdAt : new Date(b.createdAt);
+          return bDate.getTime() - aDate.getTime();
+        });
+      }
+      throw error;
+    }
+  }
+
+  static async updateProductApproval(
+    productId: string,
+    status: 'approved' | 'rejected' | 'suspended',
+    reviewedBy: string,
+    approvalNote?: string
+  ): Promise<void> {
+    const { Timestamp } = await import('firebase/firestore');
+    const updates: any = {
+      approvalStatus: status,
+      reviewedBy,
+      reviewedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    };
+    
+    if (status === 'approved') {
+      updates.isActive = true;
+    } else {
+      updates.isActive = false;
+    }
+    
+    if (approvalNote) {
+      updates.approvalNote = approvalNote;
+    }
+    
+    await updateDoc(doc(db, 'products', productId), updates);
   }
 
   static async updateProduct(id: string, updates: Partial<Product>): Promise<void> {
